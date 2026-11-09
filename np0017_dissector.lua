@@ -341,6 +341,29 @@ function add_getdevmnemonics_reply(tree, range)
     end
 end
 
+function add_getextdevmnemonics(tree, range)
+    tree:add(f_mnemonictype, rangeLong(range, 16))
+    tree:add(f_numentries, rangeLong(range, 20))
+    tree:add(f_offset, rangeLong(range, 24))
+end
+
+function add_getextdevmnemonics_reply(tree, range)
+    tree:add(f_osequence, rangeLong(range, 16))
+    tree:add(f_mnemonictype, rangeLong(range, 20))
+
+    local f, n = rangeLong(range, 24)
+    tree:add(f_numentries, f, n)
+
+    local base = 28
+    for i = 1, n do
+        local lenr, lenv = rangeLong(range, base + 4)
+        local sub = tree:add(range:range(base, 8 + lenv), "Entry " .. i)
+        sub:add(f_input, rangeLong(range, base))
+        sub:add(f_mnemonic, rangeString(range, base + 8, lenv))
+        base = base + 8 + lenv
+    end
+end
+
 function add_registerport(tree, range)
     local f, n = rangeLong(range, 16)
     tree:add(f_numentries, f, n)
@@ -658,6 +681,10 @@ function processPacket(root, range)
         add_getdevmnemonics(tree, range)
     elseif c == (GETMNEMONICS + REPLYBIT) then
         add_getdevmnemonics_reply(tree, range)
+    elseif c == GETEXTMNEMONICS then
+        add_getextdevmnemonics(tree, range)
+    elseif c == (GETEXTMNEMONICS + REPLYBIT) then
+        add_getextdevmnemonics_reply(tree, range)
     elseif (c == GETSTATUS + REPLYBIT) then
         add_devicestatus(tree, range)
     elseif c == GETEXTMNEMONICSPORT then
